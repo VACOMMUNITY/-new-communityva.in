@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 const SESSION_COOKIE_NAME = "cva_admin_session";
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "cva_super_secure_admin_jwt_key_2026_99x7";
@@ -82,16 +82,29 @@ export function verifyAdminToken(token: string | undefined | null): { valid: boo
   }
 }
 
+function isHttpsRequest(request?: NextRequest): boolean {
+  if (!request) return process.env.NODE_ENV === "production";
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  if (forwardedProto) {
+    return forwardedProto.split(",")[0].trim() === "https";
+  }
+  return request.nextUrl.protocol === "https:";
+}
+
 /**
  * Attaches the httpOnly secure cookie to a NextResponse
  */
-export function attachAdminSessionCookie(response: NextResponse, email: string): void {
+export function attachAdminSessionCookie(
+  response: NextResponse,
+  email: string,
+  request?: NextRequest
+): void {
   const token = signAdminToken(email);
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: token,
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     sameSite: "lax",
     path: "/",
     maxAge: 7 * 24 * 60 * 60, // 7 days
@@ -101,12 +114,12 @@ export function attachAdminSessionCookie(response: NextResponse, email: string):
 /**
  * Clears the admin session cookie on logout
  */
-export function clearAdminSessionCookie(response: NextResponse): void {
+export function clearAdminSessionCookie(response: NextResponse, request?: NextRequest): void {
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: "",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     sameSite: "lax",
     path: "/",
     maxAge: 0,

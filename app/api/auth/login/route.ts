@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         });
 
         // Set secure, httpOnly signed admin session cookie
-        attachAdminSessionCookie(response, normalizedEmail);
+        attachAdminSessionCookie(response, normalizedEmail, request);
         return response;
       } else {
         return NextResponse.json(
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       });
 
       if (role === "ADMIN") {
-        attachAdminSessionCookie(response, normalizedEmail);
+        attachAdminSessionCookie(response, normalizedEmail, request);
       }
 
       return response;
